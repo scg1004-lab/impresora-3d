@@ -204,10 +204,17 @@ class Printer:
             )
 
     def _answers_here(self, host: str) -> bool:
-        """Whether the printer at this address is ours.
+        """Whether the printer at this address is ours."""
+        return self._quien_hay(host) == "la nuestra"
 
-        The serial is what identifies it; the discovery broadcast only gives
-        the model, which would be ambiguous with two of them on the network.
+    def _quien_hay(self, host: str) -> str:
+        """Qué hay en esta dirección: la nuestra, otra, o nadie.
+
+        Las tres cosas llevan a consejos distintos y antes se confundían:
+        un tiempo de espera agotado contaba igual que un rechazo, y la app
+        mandaba a releer unos códigos que estaban bien. El serial es lo que
+        la identifica; el anuncio de la red solo da el modelo, que con dos
+        máquinas iguales no distingue nada.
         """
         try:
             response = requests.post(
@@ -215,9 +222,13 @@ class Printer:
                 json=self._auth,
                 timeout=4,
             )
-            return response.json().get("code") in (0, "0", 200)
-        except (requests.RequestException, ValueError):
-            return False
+        except requests.RequestException:
+            return "no contesta"
+        try:
+            codigo = response.json().get("code")
+        except ValueError:
+            return "no contesta"
+        return "la nuestra" if codigo in (0, "0", 200) else "otra"
 
     @staticmethod
     def _local_ip() -> str | None:
@@ -256,19 +267,36 @@ class Printer:
         """Find our printer again after its address changed."""
         # Broadcast first (cheap), then knock on every door (reliable).
         seen: list[str] = [ip for ip, _ in discover()]
+        rechazan: list[str] = []
+        callan: list[str] = []
         for host in seen + [h for h in self._scan() if h not in seen]:
-            if self._answers_here(host):
+            quien = self._quien_hay(host)
+            if quien == "la nuestra":
                 self._host = host
                 self._remember(host)
                 return host
+            if quien == "otra":
+                rechazan.append(host)
+            elif host in seen:
+                # Se anuncia en la red pero no abre la puerta: eso no es un
+                # problema de credenciales.
+                callan.append(host)
             if host not in seen:
                 seen.append(host)
 
-        if seen:
+        if rechazan:
             raise PrinterError(
-                "Hay algo escuchando en " + ", ".join(seen) + " pero no acepta "
-                "este número de serie y código. Vuelve a leerlos en la pantalla "
-                "de la impresora: los códigos caducan."
+                "Hay una impresora en " + ", ".join(rechazan) + " que no acepta "
+                "este número de serie y código. Vuelve a leerlos en su pantalla, "
+                "en Ajustes → Red: son propios de cada máquina."
+            )
+        if callan:
+            raise PrinterError(
+                "La impresora se anuncia en " + ", ".join(callan) + " pero no "
+                "contesta a tiempo. Suele ser el modo LAN apagado en su pantalla, "
+                "o una wifi que no deja hablar a los equipos entre sí (las de "
+                "hoteles y edificios lo hacen). Para salir de dudas, cuélgala "
+                "del punto de acceso del móvil junto con este ordenador."
             )
         # Being on a different network is the likeliest reason, and the one
         # a "check the printer" message would send you hunting in the wrong
