@@ -32,6 +32,14 @@ UPLOAD_TIMEOUT = 300
 DISCOVERY_PORT = 19000
 DISCOVERY_TIMEOUT = 1.0
 
+# Cuántas veces se insiste en la MISMA dirección antes de salir a buscar la
+# impresora por la red, y cuánto se espera entre intentos. En una wifi de
+# edificio los primeros intentos se pierden mientras el punto de acceso
+# aprende el camino entre dos equipos; a partir de ahí entra en décimas.
+# Medido el 05/12/2026: 3 agotados y luego 5 seguidos por debajo de 0,2 s.
+INTENTOS_CONEXION = 4
+ESPERA_CONEXION = 1.5
+
 # Knocking on every address of the subnet, when the broadcast stays quiet.
 SCAN_TIMEOUT = 1.0
 SCAN_WORKERS = 120
@@ -326,6 +334,28 @@ class Printer:
     def _url(self, path: str) -> str:
         return f"http://{self._host}:{self.config.printer_port}{path}"
 
+    def _insistir(self, path: str, payload: dict[str, Any]):
+        """Llama a la impresora, reintentando en la misma dirección.
+
+        No es terquedad: en una wifi de edificio los primeros intentos se
+        pierden mientras el punto de acceso aprende el camino, y luego la
+        impresora contesta en décimas. Sin esto, la app sale a rastrear la
+        red entera por algo que se arregla esperando segundo y medio.
+        """
+        ultimo: Exception | None = None
+        for intento in range(INTENTOS_CONEXION):
+            try:
+                return requests.post(
+                    self._url(path), json=payload,
+                    timeout=(CONNECT_TIMEOUT, TIMEOUT),
+                )
+            except (requests.Timeout, requests.ConnectionError) as exc:
+                ultimo = exc
+                if intento < INTENTOS_CONEXION - 1:
+                    time.sleep(ESPERA_CONEXION)
+        assert ultimo is not None
+        raise ultimo
+
     def _post(
         self, path: str, body: dict[str, Any] | None = None, _retry: bool = True
     ) -> dict[str, Any]:
@@ -335,14 +365,12 @@ class Printer:
 
         payload = {**self._auth, **(body or {})}
         try:
-            response = requests.post(
-                self._url(path), json=payload, timeout=(CONNECT_TIMEOUT, TIMEOUT)
-            )
+            response = self._insistir(path, payload)
             response.raise_for_status()
             data = response.json()
         except (requests.Timeout, requests.ConnectionError) as exc:
-            # Silence at this address usually means DHCP moved the printer.
-            # Look for it again and repeat the call before giving up.
+            # Si ni insistiendo contesta, lo normal es que el DHCP la haya
+            # movido de sitio. Se busca otra vez y se repite la llamada.
             if _retry:
                 self._relocate()
                 return self._post(path, body, _retry=False)
