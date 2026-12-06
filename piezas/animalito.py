@@ -11,16 +11,25 @@ from ad5x.mesh import threemf_to_stl
 MODELS_DIR = Path(__file__).resolve().parent.parent / "modelos"
 # Converted copies live apart, or they would show up as extra animals.
 CACHE_DIR = MODELS_DIR / ".convertidos"
-MAX_HEIGHT = 20.0  # mm; por encima deja de ser una figurita de mesa
+# El tope lo pone la cama, no el gusto: 220 mm por eje, menos un poco de
+# aire. Un Funko ronda los 100 mm y antes no se podia ni pedir.
+MAX_HEIGHT = 200.0
+# Lo que mide la cama por lado. Se usa para avisar antes de generar un
+# modelo que no va a caber de ninguna manera.
+CAMA_MM = 220.0
 
-NAME = "Animalito"
-DESCRIPTION = "Una figura de la carpeta de modelos, al tamaño que elijas."
+NAME = "Figura"
+DESCRIPTION = "Cualquier modelo de la carpeta modelos/, llevado al tamaño que pidas."
 NOTES = (
     "«Tamaño total» es la medida más larga de la figura: con 20 mm cabe en un "
     "cubo de 2 cm, que es lo que suele querer decir «pequeñita». Por altura, "
     "un bicho alargado como la serpiente se va a 15 cm de largo. "
     "Ojo con los articulados: por debajo de unos 4 cm las juntas se pegan y la "
-    "figura sale de una pieza, bonita pero rígida."
+    "figura sale de una pieza, bonita pero rígida. "
+    "Para una figura tipo Funko, pon la medida por ALTURA y unos 100 mm. "
+    "Avisando de lo que hay: con boquilla de 0,4 mm una cara a ese tamaño "
+    "sale reconocible pero tosca, y conviene imprimirla con faldilla porque "
+    "apoya poco."
 )
 
 BY_TOTAL = "Tamaño total"
@@ -51,13 +60,14 @@ _BY_LABEL = {label: path for label, path in _FIGURES}
 PARAMS = [
     Param(
         "animal",
-        "Animal",
+        "Figura",
         _FIGURES[0][0] if _FIGURES else "",
         unit="",
         options=tuple(label for label, _ in _FIGURES),
         help="Las figuras de la carpeta modelos/",
     ),
-    Param("size", "Medida", 20.0, minimum=5, maximum=MAX_HEIGHT, step=0.5),
+    Param("size", "Medida", 20.0, minimum=5, maximum=MAX_HEIGHT, step=0.5,
+          help="Una figurita de mesa son 20 mm; un Funko, unos 100 por altura"),
     Param(
         "measure",
         "Esa medida es...",
@@ -115,5 +125,22 @@ def build(animal, size, measure):
         raise ValueError(f"«{animal}» no tiene esa medida: el modelo parece plano")
 
     # Uniform scale, then sit it on the bed with its corner at the origin.
-    scaled = (triangles - low) * (size / current)
+    factor = size / current
+    scaled = (triangles - low) * factor
+
+    # Pedir una altura sobre un modelo que viene TUMBADO lo infla a lo
+    # ancho sin que se vea venir: un gato de «100 mm de alto» salía de 525
+    # mm de largo, y el laminador se limitaba a decir «nothing to be
+    # sliced». Mejor pararlo aquí y decir qué cambiar.
+    if measure == BY_HEIGHT:
+        ancho, fondo = float(extent[0] * factor), float(extent[1] * factor)
+        if max(ancho, fondo) > CAMA_MM:
+            raise ValueError(
+                f"«{animal}» con {size:.0f} mm de alto se iría a "
+                f"{ancho:.0f}×{fondo:.0f} mm y la cama son {CAMA_MM:.0f}. "
+                "Ese modelo viene tumbado, así que su altura es su lado "
+                f"corto: elige «{BY_TOTAL}» y te lo deja en {size:.0f} mm "
+                "por su lado más largo"
+            )
+
     return Mesh(scaled, name=f"{animal} {size:.0f}mm")
