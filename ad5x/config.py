@@ -350,6 +350,22 @@ def _cuando(exe: Path) -> float:
     return fecha_perfiles(perfiles)
 
 
+def _cuando_desempate(exe: Path) -> tuple[float, float]:
+    """Perfiles primero y, a igualdad, el programa más nuevo.
+
+    Con los dos laminadores instalados y los perfiles ya actualizados en
+    los dos, comparar solo los perfiles da empate, y entonces ganaba el que
+    apareciera antes: el viejo. Un programa viejo leyendo perfiles nuevos
+    es justo la combinación que no lamina, y desde fuera no se ve, porque
+    los perfiles están al día.
+    """
+    try:
+        suyo = exe.stat().st_mtime
+    except OSError:
+        suyo = 0.0
+    return (_cuando(exe), suyo)
+
+
 def _candidatos() -> list[Path]:
     """Todos los laminadores instalados, sin repetir."""
     vistos: list[Path] = []
@@ -406,7 +422,7 @@ def _find_slicer() -> Path | None:
 
     instalados = _candidatos()
     if instalados:
-        return max(instalados, key=_cuando)
+        return max(instalados, key=_cuando_desempate)
 
     # Y si sigue sin aparecer, rebuscar en las carpetas de programas.
     return _rebuscar()

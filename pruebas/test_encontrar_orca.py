@@ -187,6 +187,42 @@ def caso_carpeta_de_perfiles() -> None:
             shutil.rmtree(base, ignore_errors=True)
 
 
+def caso_empate_de_perfiles() -> None:
+    """Con los perfiles igual de nuevos en los dos, gana el programa nuevo.
+
+    Pasó de verdad en el portátil de al lado: los dos laminadores puestos
+    y los perfiles ya actualizados en ambos, así que comparar perfiles
+    daba empate y se quedaba el que apareciera antes, que era el viejo.
+    Un programa viejo leyendo perfiles nuevos no lamina, y desde fuera no
+    se ve nada raro porque los perfiles están al día.
+    """
+    import datetime
+
+    base = Path(tempfile.mkdtemp(prefix="orca-empate-"))
+    try:
+        viejo = instalacion(base, "Flashforge/Orca-Flashforge",
+                            "orca-flashforge.exe")
+        nuevo = instalacion(base, "Flashforge/Flash Studio Desktop",
+                            "FlashStudio.exe")
+        # Los mismos perfiles, la misma fecha, en los dos.
+        for exe in (viejo, nuevo):
+            con_perfiles_de(exe, "2026-09-12")
+        # Y los programas, de fechas distintas.
+        for exe, cuando in ((viejo, "2026-01-08"), (nuevo, "2026-10-27")):
+            ano, mes, dia = (int(p) for p in cuando.split("-"))
+            sello = datetime.datetime(ano, mes, dia).timestamp()
+            os.utime(exe, (sello, sello))
+
+        hallado = buscar(base)
+        if hallado and hallado.name.lower() == "flashstudio.exe":
+            print("   OK   empate de perfiles -> gana el programa nuevo")
+        else:
+            fallos.append(f"empate de perfiles: ha elegido {hallado}")
+            print(f"   FALLO  empate de perfiles: {hallado}")
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
 def caso_dos_instalados() -> None:
     """Con los dos instalados, tiene que ganar el de perfiles más nuevos.
 
@@ -253,6 +289,7 @@ def main() -> int:
 
     caso_instalar_con_la_app_abierta()
     caso_carpeta_de_perfiles()
+    caso_empate_de_perfiles()
     caso_dos_instalados()
 
     # Y en este ordenador, el de verdad tiene que seguir apareciendo.
