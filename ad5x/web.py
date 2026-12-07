@@ -328,6 +328,9 @@ def api_printer():
     return {
         "configured": True,
         "online": True,
+        # Lo que la impresora no explica y hay que traducirle: de momento,
+        # la cancelación en la capa 0 por filamento que no llegó.
+        "aviso": status.aviso,
         "slots": [
             {
                 "slot_id": slot.slot_id,

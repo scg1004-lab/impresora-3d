@@ -154,6 +154,32 @@ class Status:
     raw: dict[str, Any]
 
     @property
+    def aviso(self) -> str:
+        """Lo que la impresora no dice y hay que traducirle.
+
+        Un trabajo cancelado en la capa 0, sin código de error y con la
+        boquilla sin filamento es siempre lo mismo: calentó, pidió la
+        bobina y la hebra no llegó a cruzar. En la pantalla solo pone
+        «cancelada», y uno se queda pensando que lo ha parado sin querer.
+        Pasó el 07/12/2026 con un trabajo de una bahía recién cambiada.
+        """
+        if self.state.lower() != "cancel":
+            return ""
+        if (self.layer or 0) > 0:
+            return ""
+        if self.raw.get("hasRightFilament"):
+            return ""
+
+        cual = self.job or "el trabajo"
+        return (
+            f"«{cual}» se canceló nada más calentar, en la capa 0, y la "
+            "boquilla no tenía filamento: la bobina no llegó a cargar. "
+            "Descarga y vuelve a cargar su bahía desde la pantalla de la "
+            "impresora hasta ver salir plástico, con la punta cortada "
+            "limpia, y relánzalo."
+        )
+
+    @property
     def busy(self) -> bool:
         return self.state.lower() in {"printing", "busy", "heating", "pausing"}
 

@@ -461,6 +461,7 @@
 
   // ------------------------------------------------------------------- IFS
 
+  let ultimoAviso = "";   // para no repetir el mismo aviso cada 15 s
   let slots = [];       // spools the printer reports, by bay
 
   // With the printer unreachable we cannot know what is loaded, but the user
@@ -1263,6 +1264,17 @@
         data.machine + ": " + data.state +
         (capas ? " · " + capas : "") + (temps ? " · " + temps : "");
       chip.title = data.job ? "Imprimiendo " + data.job : "";
+
+      // Hay cosas que la impresora no explica y la app sí sabe traducir:
+      // un «cancelada» a secas en la capa 0 es casi siempre que la bobina
+      // no llegó a cargar. Se dice una vez, no en cada sondeo.
+      if (data.aviso && data.aviso !== ultimoAviso) {
+        ultimoAviso = data.aviso;
+        say(data.aviso, "warn");
+        chip.className = "chip chip--off";
+      } else if (!data.aviso) {
+        ultimoAviso = "";
+      }
     } catch {
       chip.className = "chip chip--unknown";
       chip.textContent = "Estado desconocido";
