@@ -27,8 +27,9 @@ def reachable(host: str, timeout: int = 2) -> bool:
     flag = "-n" if sys.platform == "win32" else "-c"
     result = subprocess.run(
         ["ping", flag, "2", host],
+        # Sin text=True a propósito: solo miramos el código de salida, y el ping de
+        # Windows escribe en cp850, que revienta al decodificarlo como UTF-8.
         capture_output=True,
-        text=True,
         timeout=timeout * 6,
     )
     return result.returncode == 0
