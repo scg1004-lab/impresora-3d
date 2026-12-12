@@ -9,7 +9,7 @@ CUADRADO = "Cuadrado"
 REDONDO = "Redondo"
 
 NAME = "Lapicero"
-DESCRIPTION = "Bote para lápices, con unas iniciales en relieve o grabadas."
+DESCRIPTION = "Bote para lápices, liso o con un nombre en relieve o grabado."
 NOTES = (
     "Se imprime de pie y abierto por arriba: ni soportes ni puentes. "
     "El redondo lleva una cara plana delante para las letras; sobre la curva "
@@ -17,11 +17,15 @@ NOTES = (
     "Con «letras de otro color» eliges una bobina para el bote y otra para "
     "las iniciales. El grabado en hueco no admite dos colores. "
     "El fondo va más grueso que la pared a propósito: es lo que le da peso y "
-    "evita que se vuelque al sacar un boli."
+    "evita que se vuelque al sacar un boli. "
+    "Si dejas el nombre vacío sale liso, y entonces el redondo es "
+    "redondo entero: la cara plana está solo para que las letras no "
+    "salgan torcidas."
 )
 
 PARAMS = [
-    Param("texto", "Iniciales", "MDM", unit="", maximum=12),
+    Param("texto", "Nombre o iniciales", "MDM", unit="", maximum=12,
+          help="Déjalo vacío y sale un bote liso, sin nada escrito"),
     Param("forma", "Forma", CUADRADO, unit="", options=(CUADRADO, REDONDO)),
     Param("lado", "Ancho (o diámetro)", 80.0, minimum=40, maximum=160),
     Param("alto", "Altura", 100.0, minimum=40, maximum=200),
@@ -53,9 +57,13 @@ def _medio_espacio(lado, alto, y):
     )
 
 
-def _bote(forma, lado, alto, pared, esquina):
-    """El vaso: la forma exterior menos su hueco."""
-    if forma == REDONDO:
+def _bote(forma, lado, alto, pared, esquina, cara_plana=True):
+    """El vaso: la forma exterior menos su hueco.
+
+    `cara_plana` solo pinta en el redondo, y existe por las letras: sin
+    ellas el bote se queda redondo entero, que es lo que uno espera.
+    """
+    if forma == REDONDO and cara_plana:
         # Una cara plana de arriba abajo, por dentro y por fuera, para que la
         # pared siga midiendo lo mismo en todo el contorno. Sobre la pared
         # curva las letras saldrían torcidas, y una plaquita pegada por fuera
@@ -70,6 +78,12 @@ def _bote(forma, lado, alto, pared, esquina):
             .cut(_medio_espacio(lado, alto, corte - pared))
         )
         return fuera, dentro
+
+    if forma == REDONDO:
+        return (
+            cq.Workplane("XY").circle(lado / 2).extrude(alto),
+            cq.Workplane("XY").circle(lado / 2 - pared).extrude(alto),
+        )
 
     radio = min(esquina, lado / 2 - 0.1)
     fuera = cq.Workplane("XY").box(lado, lado, alto, centered=(True, True, False))
@@ -125,8 +139,10 @@ def _cruz(lado, alto, fondo, pared, forma):
 def build(texto, forma, lado, alto, pared, fondo, esquina, tamano_letra,
           relieve, grabado, separador, dos_colores):
     iniciales = str(texto).strip()
-    if not iniciales:
-        raise ValueError("No has escrito ninguna inicial")
+    if not iniciales and dos_colores:
+        raise ValueError(
+            "Has pedido las letras de otro color pero no has escrito ninguna"
+        )
     if fondo >= alto:
         raise ValueError("El fondo es más alto que el bote entero")
     if 2 * pared >= lado:
@@ -139,11 +155,16 @@ def build(texto, forma, lado, alto, pared, fondo, esquina, tamano_letra,
             f"({pared:g} mm): bájalo o engorda la pared"
         )
 
-    fuera, dentro = _bote(forma, lado, alto, pared, esquina)
+    fuera, dentro = _bote(
+        forma, lado, alto, pared, esquina, cara_plana=bool(iniciales)
+    )
     bote = fuera.cut(dentro.translate((0, 0, fondo)))
 
     if separador:
         bote = bote.union(_cruz(lado, alto, fondo, pared, forma))
+
+    if not iniciales:
+        return bote
 
     # Las letras, centradas en la cara de delante y algo por encima del medio:
     # un lapicero se mira desde arriba y ahí es donde se leen mejor.

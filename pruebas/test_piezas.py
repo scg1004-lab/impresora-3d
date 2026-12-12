@@ -85,6 +85,11 @@ VARIANTES: dict[str, list[dict]] = {
         {"texto": "SANTIAGO CASTRO", "largo": 210.0, "ancho": 80.0},
     ],
     "lapicero": [
+        # Sin nombre sale un bote liso, y el redondo pierde la cara plana,
+        # que estaba ahi solo para que las letras no salieran torcidas.
+        {"texto": ""},
+        {"texto": "", "forma": "Redondo"},
+        {"texto": "", "separador": True},
         {"forma": "Redondo"},
         {"forma": "Redondo", "separador": True},
         {"separador": True, "grabado": True},
