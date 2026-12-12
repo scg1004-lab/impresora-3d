@@ -84,6 +84,14 @@ VARIANTES: dict[str, list[dict]] = {
         {"texto": "E", "largo": 80.0, "ancho": 20.0, "agujero": 0.0, "esquina": 0.0},
         {"texto": "SANTIAGO CASTRO", "largo": 210.0, "ancho": 80.0},
     ],
+    "tapa_basculante": [
+        {"pieza": "La tapa"},
+        {"lado": 210.0},
+        {"pieza": "La tapa", "lado": 210.0},
+        {"lado": 80.0},
+        # El eje no puede ir tan hondo que el agujero se salga del faldon.
+        {"hondo": 14.0, "faldon": 25.0},
+    ],
     "papelera": [
         {"texto": ""},
         {"grabado": True},
