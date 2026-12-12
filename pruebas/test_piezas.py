@@ -84,6 +84,15 @@ VARIANTES: dict[str, list[dict]] = {
         {"texto": "E", "largo": 80.0, "ancho": 20.0, "agujero": 0.0, "esquina": 0.0},
         {"texto": "SANTIAGO CASTRO", "largo": 210.0, "ancho": 80.0},
     ],
+    "papelera": [
+        {"texto": ""},
+        {"grabado": True},
+        {"dos_colores": True},
+        # La mas grande que cabe, y una esquina tan redonda que casi no
+        # deja cara plana para el nombre.
+        {"lado": 210.0, "alto": 215.0},
+        {"esquina": 60.0},
+    ],
     "lapicero_madrid": [
         {"nombre": "LUCIA"},
         # Sin nombre: se queda el bote con sus escudos y su figura, y el
