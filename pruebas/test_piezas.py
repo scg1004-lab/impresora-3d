@@ -84,6 +84,13 @@ VARIANTES: dict[str, list[dict]] = {
         {"texto": "E", "largo": 80.0, "ancho": 20.0, "agujero": 0.0, "esquina": 0.0},
         {"texto": "SANTIAGO CASTRO", "largo": 210.0, "ancho": 80.0},
     ],
+    "lapicero_madrid": [
+        {"nombre": "LUCIA"},
+        # Sin nombre: se queda el bote con sus escudos y su figura, y el
+        # nombre de fabrica hundido en la pared.
+        {"nombre": ""},
+        {"nombre": "ANA", "tamano_letra": 8.0},
+    ],
     "lapicero": [
         # Sin nombre sale un bote liso, y el redondo pierde la cara plana,
         # que estaba ahi solo para que las letras no salieran torcidas.
@@ -189,6 +196,12 @@ def main() -> int:
                 revisar(etiqueta, pieza.build(**valores), trozos,
                         varias_partes=bool(valores.get("dos_colores")))
             except Exception as exc:  # noqa: BLE001 - es justo lo que se busca
+                # Hay piezas que parten de un modelo descargado, y ese no
+                # viaja con el programa: es de otro autor. Sin el fichero
+                # no se puede probar, pero tampoco esta rota.
+                if str(exc).startswith("Falta el modelo base"):
+                    print(f"  salta  {etiqueta} (falta el modelo base)")
+                    continue
                 fallos.append(f"{etiqueta}: {type(exc).__name__}: {exc}")
             print(("  FALLA " if len(fallos) > antes else "  ok    ") + etiqueta)
 
