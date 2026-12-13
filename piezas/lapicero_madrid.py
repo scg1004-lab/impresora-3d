@@ -4,16 +4,29 @@ Parte del modelo descargado, que trae los escudos, la figura y un nombre
 grabado de fábrica. Lo que hace esta pieza es quitarle ese nombre y poner
 el tuyo, sin tocar nada más.
 
-**Cómo se le quita el nombre sin romper la malla.** La pared del bote es
-un cilindro limpio de radio 42 mm, y el relieve sobresale 0,9 mm de él.
-El nombre vive solo en su hueco —de 236° a 303° y de 82 a 95 mm de
-alto—, sin escudos ni figura alrededor. Así que no hace falta recortar
-nada: a los vértices de esa ventana que sobresalen se les empuja de
-vuelta al radio 42 y las letras se hunden en la pared. Sin agujeros que
-tapar y sin operaciones booleanas, que es lo que importa aquí: la malla
-descargada **no es cerrada** (tiene 67 aristas compartidas por 4, 6 y
-hasta 10 triángulos), y sobre una malla así las booleanas no fallan, que
-sería lo honrado: devuelven basura.
+**Las medidas del bote, tomadas del propio modelo.** La pared es un
+cilindro de radio 40,0 mm (por dentro 37,9, o sea 2,1 mm de grosor) y
+todo el relieve —escudos, figura y nombre— sobresale de ahí hasta 2,9 mm.
+Esas medidas hay que sacarlas pesando cada triángulo por su área, no
+contando vértices: una pared lisa se teja con cuatro triángulos enormes y
+un escudo con miles de triángulos diminutos, así que al contar vértices el
+escudo parece ser la pieza entera. Contándolos salía un radio de 42 y es
+mentira; con 42 el nombre viejo no se hunde, se queda a ras de una pared
+levantada 2 mm, y en el plástico se leen los dos nombres, uno encima del
+otro. Pasó una vez.
+
+**Cómo se le quita el nombre.** El nombre vive solo en su hueco —de 236°
+a 303° y de 81 a 95 mm de alto—, sin escudos ni figura alrededor. A los
+vértices que sobresalen ahí se les empuja de vuelta al radio 40 y las
+letras se hunden en la pared. No hacen falta booleanas, que es lo que
+importa aquí: la malla descargada **no es cerrada** (tiene 67 aristas
+compartidas por 4, 6 y hasta 10 triángulos), y sobre una malla así las
+booleanas no fallan, que sería lo honrado: devuelven basura.
+
+Y hay un regalo: bajo cada letra no hay pared, porque el original se hizo
+con una unión booleana y dejó el hueco. Al empujar la letra al radio 40,
+su cara de delante aterriza justo en ese hueco y lo tapa. La letra se
+convierte en su propio parche.
 
 **Y cómo se pone el nuevo.** Las letras se dibujan planas y luego se
 curvan sobre ese mismo cilindro: cada punto va a su ángulo y su radio. Se
@@ -35,23 +48,24 @@ from ad5x.catalog import Param
 
 BASE = Path(__file__).resolve().parent.parent / "modelos" / "lapicero-real-madrid.stl"
 
-# El cilindro de la pared, medido sobre el propio modelo.
+# El cilindro de la pared, medido sobre el propio modelo pesando por área.
 CENTRO = (16.2, -28.0)
-RADIO = 42.0
+RADIO = 40.0
 # Por encima de este radio ya es relieve y no pared.
 RELIEVE_DESDE = RADIO + 0.25
 
-# Dónde vive el nombre de fábrica, con un margen por los lados. Debajo de
-# los 81 mm empieza la figura, y a estos ángulos no hay ningún escudo.
-VENTANA_ANG = (234.0, 306.0)
-VENTANA_Z = (81.0, 97.0)
+# Dónde vive el nombre de fábrica, con un margen por los lados. El nombre
+# ocupa 236,5°-303° y de 81 a 95 mm; justo debajo, a 75-77, hay otro
+# relieve que no es suyo, así que la ventana no baja de 79,5.
+VENTANA_ANG = (235.0, 305.0)
+VENTANA_Z = (79.5, 96.0)
 
-# Dónde se pone el nuevo: centrado en el hueco que deja el viejo.
-ANG_CENTRO = 269.75
+# Dónde se pone el nuevo: en la línea del viejo, centrado en su hueco.
+ANG_CENTRO = 269.78
 Z_CENTRO = 86.5
-# Lo que cabe: 66° de arco a radio 42 son unos 48 mm; se dejan 46.
-ARCO_UTIL = 46.0
-ALTO_UTIL = 10.0
+# Lo que cabe: 66,5° de arco a radio 40 son 46,4 mm; se dejan 44.
+ARCO_UTIL = 44.0
+ALTO_UTIL = 12.0
 
 NAME = "Lapicero del Madrid"
 DESCRIPTION = "El bote con los escudos y la figura, con el nombre que tú pongas."
@@ -70,8 +84,8 @@ PARAMS = [
           help="Déjalo vacío y quita el nombre sin poner otro"),
     Param("tamano_letra", "Tamaño de letra", 0.0, minimum=0, maximum=14, step=0.5,
           help="0 = el mayor que quepa en el hueco del nombre viejo"),
-    Param("relieve", "Altura del relieve", 0.9, minimum=0.3, maximum=2.5, step=0.1,
-          help="Lo que sobresalen las letras. El original trae 0,9 mm"),
+    Param("relieve", "Altura del relieve", 1.5, minimum=0.3, maximum=3.0, step=0.1,
+          help="Lo que sobresalen las letras. El original trae 2,8 mm"),
 ]
 
 
@@ -129,7 +143,9 @@ def _curvar(solido, relieve: float) -> np.ndarray:
 
     Del texto plano, la X es el recorrido por el arco, la Y la altura y la
     Z lo que sobresale. Cada punto se lleva a su ángulo y su radio, que es
-    exactamente lo que hace una etiqueta al pegarse en un bote.
+    exactamente lo que hace una etiqueta al pegarse en un bote. Las letras
+    arrancan un poco por dentro de la pared para que no quede una junta a
+    hueso entre el cuerpo del texto y el del bote.
     """
     vertices, triangulos = solido.tessellate(0.05)
     caja = solido.BoundingBox()
@@ -139,7 +155,7 @@ def _curvar(solido, relieve: float) -> np.ndarray:
     curvados = []
     for v in vertices:
         ang = math.radians(ANG_CENTRO) + (v.x - cx) / RADIO
-        radio = RADIO + v.z
+        radio = RADIO - 0.4 + v.z
         curvados.append((
             CENTRO[0] + radio * math.cos(ang),
             CENTRO[1] + radio * math.sin(ang),
@@ -164,7 +180,7 @@ def build(nombre, tamano_letra, relieve):
         return Mesh(tri, name="lapicero del madrid sin nombre")
 
     if tamano_letra and tamano_letra > 0:
-        letras = _letras_planas(rotulo, tamano_letra, relieve)
+        letras = _letras_planas(rotulo, tamano_letra, relieve + 0.4)
         caja = letras.BoundingBox()
         if caja.xlen > ARCO_UTIL or caja.ylen > ALTO_UTIL:
             raise ValueError(
@@ -175,7 +191,7 @@ def build(nombre, tamano_letra, relieve):
     else:
         # Una pasada a 10 mm para medir, y una regla de tres: el texto crece
         # proporcional a los puntos.
-        patron = _letras_planas(rotulo, 10.0, relieve)
+        patron = _letras_planas(rotulo, 10.0, relieve + 0.4)
         caja = patron.BoundingBox()
         if caja.xlen <= 0 or caja.ylen <= 0:
             raise ValueError(f"«{rotulo}» no deja ninguna letra que poner")
@@ -183,9 +199,9 @@ def build(nombre, tamano_letra, relieve):
         if tamano_letra < 3:
             raise ValueError(
                 f"«{rotulo}» no cabe en el hueco del nombre ni a letra "
-                "pequeña: son 46 mm de arco. Pon menos letras"
+                f"pequeña: son {ARCO_UTIL:.0f} mm de arco. Pon menos letras"
             )
-        letras = _letras_planas(rotulo, round(tamano_letra, 1), relieve)
+        letras = _letras_planas(rotulo, round(tamano_letra, 1), relieve + 0.4)
 
     return Mesh(
         np.vstack([tri, _curvar(letras, relieve)]),
