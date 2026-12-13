@@ -68,6 +68,24 @@ VARIANTES: dict[str, list[dict]] = {
         {"nombre": "ROBERTO", "width": 40.0, "depth": 30.0, "height": 20.0,
          "_trozos": 2},
     ],
+    "persona": [
+        # Cada pelo cambia la cabeza entera, y el corte de la cara y el
+        # faldón de la melena son los que más veces han dejado el sólido
+        # inválido o partido en dos.
+        {"pelo": "Media melena"},
+        {"pelo": "Coleta"},
+        {"pelo": "Moño"},
+        {"pelo": "Sin pelo"},
+        {"cabezona": False},
+        {"cara": False},
+        {"grabado": True},
+        # Sin nombre la peana se queda lisa, y es otro camino en el código.
+        {"nombre": ""},
+        # La pequeña del catálogo y la grande: la peana tiene que crecer con
+        # el nombre y las piernas no pueden desaparecer.
+        {"nombre": "ANA", "altura": 50.0, "pelo": "Coleta", "cabezona": False},
+        {"nombre": "ALEJANDRO", "altura": 150.0, "pelo": "Moño"},
+    ],
     "soporte_cascos": [
         {"forma": "Bajo la mesa"},
         {"forma": "Bajo la mesa", "hueco": 60.0, "caida": 15.0, "grueso": 25.0},
