@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Qué filamento usar — Flashforge AD5X</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 9.6pt; line-height: 1.34; color: #111; margin: 0;
+    max-width: 188mm; margin-inline: auto; padding: 10mm 4mm;
+  }
+  h1 { font-size: 16pt; margin: 0 0 2mm; letter-spacing: -.2px; }
+  .maquina {
+    font-size: 8.6pt; color: #333; border-bottom: 2px solid #111;
+    padding-bottom: 2mm; margin-bottom: 3.5mm;
+  }
+  .maquina b { color: #000; }
+  h2 {
+    font-size: 10pt; margin: 4.5mm 0 1.8mm; text-transform: uppercase;
+    letter-spacing: .6px; border-bottom: 1px solid #999; padding-bottom: .8mm;
+  }
+  /* fixed, o el navegador ignora los anchos y deja «Para qué» en una
+     palabra por línea: la hoja se va a dos páginas. */
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 1.2mm 1.5mm; text-align: left; vertical-align: top; }
+  thead th {
+    font-size: 7.8pt; text-transform: uppercase; letter-spacing: .4px;
+    border-bottom: 1.5px solid #111; color: #000;
+  }
+  tbody tr { border-bottom: .5px solid #ccc; }
+  tbody tr:nth-child(even) { background: #f4f4f4; }
+  .mat { font-weight: 700; }
+  .mat small { display: block; font-weight: 400; color: #555; font-size: 7.4pt; line-height: 1.2; }
+  .t { font-variant-numeric: tabular-nums; text-align: center; }
+  .eur { font-variant-numeric: tabular-nums; text-align: right; }
+  .si { color: #0a7a2f; font-weight: 700; }
+  .no { color: #a81616; font-weight: 700; }
+  .ojo { color: #a81616; font-weight: 700; }
+  tr.descartado td { color: #777; }
+  tr.descartado .mat { color: #555; }
+  ul.reglas { margin: 0; padding-left: 4.5mm; }
+  ul.reglas li { margin-bottom: 1.3mm; }
+  ul.reglas b { color: #000; }
+  .pie {
+    margin-top: 4mm; padding-top: 1.8mm; border-top: 1px solid #999;
+    font-size: 7.6pt; color: #555; display: flex; justify-content: space-between;
+  }
+  @media print { body { padding: 0; } tbody tr:nth-child(even) { background: #f0f0f0; } }
+</style>
+</head>
+<body>
+
+<h1>Qué filamento usar</h1>
+<div class="maquina">
+  <b>Flashforge AD5X</b> &nbsp;·&nbsp; boquilla <b>0,4 mm</b> &nbsp;·&nbsp;
+  filamento <b>1,75 mm</b> &nbsp;·&nbsp; máximos de la máquina: <b>300 °C</b> boquilla,
+  <b>110 °C</b> cama &nbsp;·&nbsp; <b>sin cerramiento</b> (el kit va aparte)
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:18%">Filamento</th>
+      <th class="t" style="width:12%">Boquilla</th>
+      <th class="t" style="width:8%">Cama</th>
+      <th style="width:44%">Para qué</th>
+      <th class="t" style="width:7%">IFS</th>
+      <th class="eur" style="width:10%">€/kg</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="mat">PLA<small>Basic, Pro, HS, Matte, Metal, Galaxy, Sparkle, Luminous, Color Change</small></td>
+      <td class="t">210 °C</td><td class="t">60 °C</td>
+      <td>El de diario. Figuras, lapiceros, papeleras, cajas, adornos, todo lo de casa.
+          <b>Elige mate</b> si la pieza lleva nombre en relieve.</td>
+      <td class="t si">Sí</td>
+      <td class="eur">10 – 17</td>
+    </tr>
+    <tr>
+      <td class="mat">PLA Silk</td>
+      <td class="t">230 °C</td><td class="t">60 °C</td>
+      <td>Brillo de seda, para regalos. Esconde mal el relieve fino.</td>
+      <td class="t si">Sí</td>
+      <td class="eur">20 – 25</td>
+    </tr>
+    <tr>
+      <td class="mat">PLA LW<small>espumado</small></td>
+      <td class="t">220 °C</td><td class="t">60 °C</td>
+      <td>Piezas muy ligeras y huecas. Poco uso en casa.</td>
+      <td class="t si">Sí</td>
+      <td class="eur">30 – 40</td>
+    </tr>
+    <tr>
+      <td class="mat">PETG<small>HS, Pro, Transparent</small></td>
+      <td class="t">235–265 °C</td><td class="t">75 °C</td>
+      <td>Lo que sufre o pasa calor: llaveros, soportes con peso, bisagras,
+          cualquier cosa del coche, el jardín o a pleno sol.</td>
+      <td class="t si">Sí</td>
+      <td class="eur">13 – 19</td>
+    </tr>
+    <tr>
+      <td class="mat">TPU 95A / 85A<small>flexible</small></td>
+      <td class="t">225 °C</td><td class="t">45 °C</td>
+      <td>Fundas de móvil, topes, juntas, lo que tenga que doblarse o apretar.
+          Despacio, y sus soportes se hacen en PLA.</td>
+      <td class="t no">casi<br>no</td>
+      <td class="eur">15 – 30</td>
+    </tr>
+    <tr>
+      <td class="mat">PLA-CF / PETG-CF<small>fibra de carbono</small></td>
+      <td class="t">210 / 240 °C</td><td class="t">60 / 75 °C</td>
+      <td>Rígido, mate y sin deformarse. <span class="ojo">Lima la boquilla:</span>
+          ten una de repuesto antes de usarlo a menudo.</td>
+      <td class="t si">Sí</td>
+      <td class="eur">25 – 35</td>
+    </tr>
+    <tr class="descartado">
+      <td class="mat">ABS y ASA</td>
+      <td class="t">260 °C</td><td class="t">100 °C</td>
+      <td><span class="no">No con esta impresora.</span> Sin cerramiento, la pieza se
+          despega y se agrieta, y huele. Para exterior, usa PETG.</td>
+      <td class="t no">No</td>
+      <td class="eur">—</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Reglas rápidas</h2>
+<ul class="reglas">
+  <li><b>Nombre en relieve → mate.</b> El PLA brillante refleja y esconde las letras;
+      el mate las hace legibles y además disimula las capas.</li>
+  <li><b>¿Va al coche, a la ventana o al sol? → PETG.</b> El PLA se ablanda a 50–60 °C:
+      un llavero en el salpicadero en verano se dobla solo.</li>
+  <li><b>Multicolor en el IFS → PLA, y del nuevo.</b> El filamento reseco se vuelve
+      quebradizo y se parte dentro del tubo: son los errores <b>E0102</b> y <b>E0113</b>.
+      No dejes bobinas a medias metidas meses.</li>
+  <li><b>Los soportes de una pieza de TPU se imprimen en PLA</b>, no en TPU: quitar TPU
+      de TPU deforma la pieza.</li>
+  <li><b>TPU no va con boquilla de 0,25 mm.</b> Con la de 0,4 funciona despacio;
+      Flashforge recomienda 0,6 mm para que no atasque.</li>
+  <li><b>Al comprar solo mira dos cosas:</b> que sea de <b>1,75 mm</b> y que la bobina
+      quepa en la bahía del IFS.</li>
+  <li><b>Guárdalo seco</b>, en bolsa con desecante. La humedad es lo que lo vuelve
+      quebradizo y lo que llena las piezas de burbujas.</li>
+</ul>
+
+<h2>Para empezar, con tres bobinas vas sobrado</h2>
+<ul class="reglas">
+  <li><b>PLA mate</b>, en los colores que gasten los niños — unos 16 €/kg.</li>
+  <li><b>PETG negro o transparente</b>, una sola, para lo que aguanta — unos 14 €/kg.</li>
+  <li><b>TPU 95A</b>, una, para fundas y topes — desde 15 €/kg.</li>
+</ul>
+
+<div class="pie">
+  <span>Temperaturas: perfiles de la AD5X instalados en el laminador.
+        Precios orientativos de 3DJake España.</span>
+  <span>14 diciembre 2026</span>
+</div>
+
+</body>
+</html>
