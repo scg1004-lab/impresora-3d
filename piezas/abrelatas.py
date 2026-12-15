@@ -27,6 +27,10 @@ import cadquery as cq
 
 from ad5x.catalog import Param
 
+ANILLO = "Anillo de bolsillo"
+PALANCA = "Palanca de mango"
+FORMAS = (ANILLO, PALANCA)
+
 # El pico es la parte que trabaja: sus medidas no dependen del mango.
 PICO_FUERA = 18.0      # lo que sobresale del mango
 PICO_ANCHO = 8.0       # entra por el hueco de la anilla, que son unos 10 mm
@@ -35,11 +39,16 @@ PICO_PUNTA = 1.2       # grosor en la punta
 SOLAPE = 5.0           # lo que el pico se mete dentro del mango
 
 NAME = "Abrelatas"
-DESCRIPTION = "Palanca para levantar la anilla de las latas, con tu nombre."
+DESCRIPTION = "Para levantar la anilla de las latas. De bolsillo o de mango."
 NOTES = (
     "No corta la tapa: levanta la anilla de refrescos y de conservas de "
     "abrefácil. Para una lata sin anilla hace falta un abrelatas de acero. "
-    "Se imprime tumbado y sin soportes. "
+    "Dos formas. El «anillo de bolsillo» es una chapa pequeña con aro para "
+    "el dedo: engancha la anilla en su muesca y se tira hacia arriba; cabe "
+    "en el llavero y son minutos de impresión. La «palanca de mango» es "
+    "grande, se agarra con toda la mano y hace más fuerza, para quien tenga "
+    "poca en los dedos. "
+    "Se imprimen tumbados y sin soportes. "
     "En PLA aguanta de sobra; si lo quieres para el llavero o el coche, "
     "hazlo en PETG, que el PLA se ablanda al sol. "
     "En «Nombres» puedes poner uno por copia separados por comas —«Héctor, "
@@ -52,17 +61,24 @@ NOTES = (
 )
 
 PARAMS = [
+    Param("forma", "Forma", ANILLO, unit="", options=FORMAS,
+          help="El anillo cabe en el llavero; la palanca hace más fuerza"),
     Param("unidades", "Cuántos", 4, unit="", minimum=1, maximum=10, step=1,
-          help="Se reparten solos por la cama, en dos columnas"),
-    Param("largo", "Largo del mango", 64.0, minimum=45, maximum=90, step=1.0),
+          help="Se reparten solos por la cama"),
+    Param("tamano", "Tamaño del anillo", 48.0, minimum=35, maximum=75, step=1.0,
+          help="Solo para el anillo: lo demás sale a escala de esta medida"),
+    Param("largo", "Largo del mango", 64.0, minimum=45, maximum=90, step=1.0,
+          help="Solo para la palanca"),
     Param("ancho", "Ancho del mango", 26.0, minimum=18, maximum=36, step=1.0,
-          help="Cuanto más ancho, menos fuerza hay que hacer"),
-    Param("grosor", "Grosor del mango", 11.0, minimum=7, maximum=16, step=0.5),
+          help="Solo para la palanca. Cuanto más ancho, menos fuerza hay que hacer"),
+    Param("grosor", "Grosor del mango", 11.0, minimum=7, maximum=16, step=0.5,
+          help="Solo para la palanca"),
     Param("texto", "Nombres", "", unit="", maximum=60,
           help="Uno por copia, separados por comas: «Héctor, Carlota, Dani». "
                "Uno solo va en todas; vacío, salen lisos"),
     Param("relieve", "Hondura del grabado", 0.8, minimum=0.4, maximum=1.6, step=0.1),
-    Param("llavero", "Agujero para el llavero", True),
+    Param("llavero", "Agujero para el llavero", True,
+          help="Solo para la palanca: en el anillo, el aro del dedo ya sirve"),
     Param("separacion", "Separación entre copias", 10.0, minimum=5, maximum=30,
           step=1.0),
 ]
@@ -119,6 +135,108 @@ def _pico(a: float):
     except Exception:  # noqa: BLE001 - si OCC no cierra el redondeo, punta recta
         pass
     return pico
+
+
+def _anillo(tamano, texto, relieve, llavero=True):  # noqa: ARG001 - ver abajo
+    """La chapa de bolsillo: aro para el dedo, agarre y un labio con muesca.
+
+    Todo sale a escala de una sola medida. Se trabaja con el dedo metido en
+    el aro, así que lo que importa no son las cotas sueltas sino que la
+    proporción entre el aro, el cuerpo y el labio se mantenga al cambiarla.
+    """
+    L = tamano
+    ancho_cab = L * 0.62          # el extremo del labio, el ancho
+    ancho_cola = L * 0.46         # el del aro
+    g = max(4.0, L * 0.125)
+    r_canto = ancho_cola * 0.28
+
+    cuerpo = (
+        cq.Workplane("XY")
+        .polyline([
+            (-L / 2.0, -ancho_cola / 2.0),
+            (L / 2.0, -ancho_cab / 2.0),
+            (L / 2.0, ancho_cab / 2.0),
+            (-L / 2.0, ancho_cola / 2.0),
+        ])
+        .close()
+        .extrude(g)
+    )
+    try:
+        cuerpo = cuerpo.edges("|Z").fillet(r_canto)
+    except Exception:  # noqa: BLE001 - con proporciones extremas no cierra
+        pass
+
+    # El aro del dedo. Ovalado y no redondo: el dedo tampoco es redondo, y
+    # un agujero redondo del mismo paso dejaría el borde sin material.
+    x_aro = -L * 0.27
+    aro = (
+        cq.Workplane("XY")
+        .center(x_aro, 0)
+        .ellipse(L * 0.185, L * 0.115)
+        .extrude(g)
+    )
+    cuerpo = cuerpo.cut(aro)
+
+    # El labio: nace a ras de la cama y se adelgaza, como en la palanca, y
+    # lleva una muesca donde se mete la anilla y ya no se escapa de lado.
+    x0 = L / 2.0 - L * 0.12
+    x1 = L / 2.0 + L * 0.21
+    # Ancho del labio: lo que sobra a los lados de la muesca es lo que
+    # acaba rompiéndose, así que no baja de 5 mm por banda.
+    ancho_labio = L * 0.38
+    labio = (
+        cq.Workplane("XZ")
+        .polyline([(x0, 0.0), (x1, 0.0), (x1, PICO_PUNTA), (x0, PICO_RAIZ)])
+        .close()
+        .extrude(ancho_labio / 2.0, both=True)
+    )
+    try:
+        labio = labio.edges("|Z and >X").fillet(ancho_labio / 5.0)
+    except Exception:  # noqa: BLE001
+        pass
+    pieza = cuerpo.union(labio)
+
+    muesca = (
+        cq.Workplane("XY")
+        .center(x1 - L * 0.01, 0)
+        .circle(L * 0.075)
+        .extrude(g)
+    )
+    pieza = pieza.cut(muesca)
+
+    # Aquí no hay agujero de llavero aparte: el aro del dedo ya lo es, y uno
+    # más al lado solo quitaría material donde la pieza es más estrecha.
+
+    if texto:
+        # El nombre ocupa el sitio del agarre: o lo uno o lo otro, porque
+        # una letra grabada sobre una ranura no se lee.
+        hueco_x = L * 0.34
+        hueco_y = ancho_cab * 0.55
+        altura = min(hueco_y, hueco_x / max(len(texto), 1) * 1.7)
+        letras = _letras(texto, altura, relieve + 0.4)
+        caja = letras.BoundingBox()
+        if caja.xlen > hueco_x:
+            letras = letras.scale(hueco_x / caja.xlen)
+            caja = letras.BoundingBox()
+        letras = letras.translate((
+            L * 0.10 - (caja.xmin + caja.xlen / 2.0),
+            -(caja.ymin + caja.ylen / 2.0),
+            g - relieve,
+        ))
+        pieza = pieza.cut(cq.Workplane("XY").add(letras))
+    else:
+        # Ranuras de agarre: el dedo empuja aquí mientras el otro tira.
+        for i in range(4):
+            x = L * 0.02 + (i - 1.5) * L * 0.095
+            ranura = (
+                cq.Workplane("XY")
+                .center(x, 0)
+                .box(L * 0.045, ancho_cab * 0.62, 1.5, centered=(True, True, False))
+                .translate((0, 0, g - 1.5))
+            )
+            pieza = pieza.cut(ranura)
+
+    return pieza
 
 
 def _una(largo, ancho, grosor, texto, relieve, llavero):
@@ -200,7 +318,9 @@ def _nombres(texto: str, unidades: int) -> list[str]:
 
 
 def build(
+    forma: str = ANILLO,
     unidades: int = 4,
+    tamano: float = 48.0,
     largo: float = 64.0,
     ancho: float = 26.0,
     grosor: float = 11.0,
@@ -216,15 +336,22 @@ def build(
 
     def solido_de(nombre: str):
         if nombre not in cache:
-            cache[nombre] = _una(largo, ancho, grosor, nombre, relieve, llavero).val()
+            if forma == PALANCA:
+                hecha = _una(largo, ancho, grosor, nombre, relieve, llavero)
+            else:
+                hecha = _anillo(tamano, nombre, relieve, llavero)
+            cache[nombre] = hecha.val()
         return cache[nombre]
 
     if len(nombres) == 1:
         return cq.Workplane("XY").add(solido_de(nombres[0]))
 
-    largo_total = largo + PICO_FUERA
+    if forma == PALANCA:
+        largo_total, ancho_total = largo + PICO_FUERA, ancho
+    else:
+        largo_total, ancho_total = tamano * 1.21, tamano * 0.62
     sitios = _rejilla(
-        len(nombres), largo_total + separacion, ancho + separacion, separacion
+        len(nombres), largo_total + separacion, ancho_total + separacion, separacion
     )
     copias = [
         solido_de(nombre).located(cq.Location(cq.Vector(dx, dy, 0)))

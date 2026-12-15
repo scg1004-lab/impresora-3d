@@ -38,18 +38,24 @@ VARIANTES: dict[str, list[dict]] = {
         {"unidades": 1, "texto": "HECTOR"},
         {"unidades": 10},
         {"unidades": 6, "separacion": 30.0},
-        {"texto": "CARLOTA"},
-        {"texto": "ALEJANDRO", "relieve": 1.6},
         # Un nombre por copia, y la lista mandando sobre «cuántos».
         {"texto": "Héctor, Carlota, Dani, Lucía"},
         {"texto": "Héctor, Carlota", "unidades": 4},
         {"texto": "A, B, C, D, E", "unidades": 2},
-        {"llavero": False},
-        {"llavero": False, "texto": "DANI"},
-        # Las dos esquinas del catálogo: el mango más pequeño y el más
-        # grande, que es donde el redondeo del canto deja de caber.
-        {"largo": 45.0, "ancho": 18.0, "grosor": 7.0, "unidades": 2},
-        {"largo": 90.0, "ancho": 36.0, "grosor": 16.0, "texto": "LUCIA"},
+        # El anillo, en sus dos extremos de tamaño: ahí es donde el redondeo
+        # del canto y el hueco del nombre dejan de caber.
+        {"tamano": 35.0, "unidades": 2},
+        {"tamano": 35.0, "texto": "ANA", "unidades": 1},
+        {"tamano": 75.0, "texto": "ALEJANDRO", "unidades": 1},
+        # Y la palanca, que es la otra forma entera.
+        {"forma": "Palanca de mango"},
+        {"forma": "Palanca de mango", "unidades": 1, "texto": "CARLOTA"},
+        {"forma": "Palanca de mango", "llavero": False},
+        {"forma": "Palanca de mango", "texto": "ALEJANDRO", "relieve": 1.6},
+        {"forma": "Palanca de mango", "largo": 45.0, "ancho": 18.0,
+         "grosor": 7.0, "unidades": 2},
+        {"forma": "Palanca de mango", "largo": 90.0, "ancho": 36.0,
+         "grosor": 16.0, "texto": "LUCIA"},
     ],
     "portarrollos": [
         # Cada combinación de estas cuesta segundos de reloj: el contorno
