@@ -31,6 +31,22 @@ PIEZAS = Path(__file__).resolve().parent.parent / "piezas"
 # dado problemas alguna vez, o los que cambian de forma por completo.
 # «_trozos» es cuántos cuerpos sueltos debe dejar ese caso (1 si no se dice).
 VARIANTES: dict[str, list[dict]] = {
+    "abrelatas": [
+        # Lo que se rompe aquí es el reparto por la cama: con una sola copia
+        # no hay rejilla, y con muchas o muy separadas se salía por el fondo.
+        {"unidades": 1},
+        {"unidades": 1, "texto": "HECTOR"},
+        {"unidades": 10},
+        {"unidades": 6, "separacion": 30.0},
+        {"texto": "CARLOTA"},
+        {"texto": "ALEJANDRO", "relieve": 1.6},
+        {"llavero": False},
+        {"llavero": False, "texto": "DANI"},
+        # Las dos esquinas del catálogo: el mango más pequeño y el más
+        # grande, que es donde el redondeo del canto deja de caber.
+        {"largo": 45.0, "ancho": 18.0, "grosor": 7.0, "unidades": 2},
+        {"largo": 90.0, "ancho": 36.0, "grosor": 16.0, "texto": "LUCIA"},
+    ],
     "llavero": [
         {"forma": "Placa con nombre", "texto": "ANA"},
         {"forma": "Pastilla", "texto": "LUCIA"},
