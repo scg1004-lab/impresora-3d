@@ -40,6 +40,10 @@ VARIANTES: dict[str, list[dict]] = {
         {"unidades": 6, "separacion": 30.0},
         {"texto": "CARLOTA"},
         {"texto": "ALEJANDRO", "relieve": 1.6},
+        # Un nombre por copia, y la lista mandando sobre «cuántos».
+        {"texto": "Héctor, Carlota, Dani, Lucía"},
+        {"texto": "Héctor, Carlota", "unidades": 4},
+        {"texto": "A, B, C, D, E", "unidades": 2},
         {"llavero": False},
         {"llavero": False, "texto": "DANI"},
         # Las dos esquinas del catálogo: el mango más pequeño y el más

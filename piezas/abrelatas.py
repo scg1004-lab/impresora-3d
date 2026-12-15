@@ -21,6 +21,7 @@ Imprime varios de una tanda: tarda prácticamente lo mismo que uno y así hay
 en cada cajón. Se colocan solos en dos columnas, que es como mejor caben.
 """
 import math
+from typing import Any
 
 import cadquery as cq
 
@@ -41,7 +42,11 @@ NOTES = (
     "Se imprime tumbado y sin soportes. "
     "En PLA aguanta de sobra; si lo quieres para el llavero o el coche, "
     "hazlo en PETG, que el PLA se ablanda al sol. "
-    "Con varias unidades se colocan en dos columnas y se laminan de una vez: "
+    "En «Nombres» puedes poner uno por copia separados por comas —«Héctor, "
+    "Carlota, Dani»— y sale el de cada uno; con un solo nombre van todos "
+    "iguales. Si escribes más nombres que copias, se hacen tantas como "
+    "nombres. "
+    "Las copias se reparten solas por la cama y se laminan de una vez: "
     "cuatro tardan lo mismo que uno más el tiempo de los saltos. "
     "Relleno al 25 % y tres perímetros; con menos pared el pico cede."
 )
@@ -53,8 +58,9 @@ PARAMS = [
     Param("ancho", "Ancho del mango", 26.0, minimum=18, maximum=36, step=1.0,
           help="Cuanto más ancho, menos fuerza hay que hacer"),
     Param("grosor", "Grosor del mango", 11.0, minimum=7, maximum=16, step=0.5),
-    Param("texto", "Nombre", "", unit="", maximum=10,
-          help="Déjalo vacío y sale liso"),
+    Param("texto", "Nombres", "", unit="", maximum=60,
+          help="Uno por copia, separados por comas: «Héctor, Carlota, Dani». "
+               "Uno solo va en todas; vacío, salen lisos"),
     Param("relieve", "Hondura del grabado", 0.8, minimum=0.4, maximum=1.6, step=0.1),
     Param("llavero", "Agujero para el llavero", True),
     Param("separacion", "Separación entre copias", 10.0, minimum=5, maximum=30,
@@ -179,6 +185,20 @@ def _rejilla(n: int, paso_x: float, paso_y: float, sep: float):
     return sitios
 
 
+def _nombres(texto: str, unidades: int) -> list[str]:
+    """Reparte los nombres entre las copias.
+
+    Si hay más nombres que copias manda la lista de nombres, no el número:
+    escribir cuatro nombres y que salgan tres piezas es perder una sin que
+    nadie avise. Al revés sí se repiten, para hacer dos de cada.
+    """
+    lista = [t.strip().upper() for t in texto.split(",") if t.strip()]
+    if not lista:
+        return [""] * unidades
+    total = max(unidades, len(lista))
+    return [lista[i % len(lista)] for i in range(total)]
+
+
 def build(
     unidades: int = 4,
     largo: float = 64.0,
@@ -189,18 +209,25 @@ def build(
     llavero: bool = True,
     separacion: float = 10.0,
 ):
-    unidades = max(1, int(unidades))
-    una = _una(largo, ancho, grosor, texto.strip().upper(), relieve, llavero)
+    nombres = _nombres(texto, max(1, int(unidades)))
 
-    if unidades == 1:
-        return una
+    # Dibujar es lo caro: si todas llevan lo mismo se dibuja una y se copia.
+    cache: dict[str, Any] = {}
 
-    solido = una.val()
-    largo_total = largo / 2.0 + PICO_FUERA + largo / 2.0
+    def solido_de(nombre: str):
+        if nombre not in cache:
+            cache[nombre] = _una(largo, ancho, grosor, nombre, relieve, llavero).val()
+        return cache[nombre]
+
+    if len(nombres) == 1:
+        return cq.Workplane("XY").add(solido_de(nombres[0]))
+
+    largo_total = largo + PICO_FUERA
+    sitios = _rejilla(
+        len(nombres), largo_total + separacion, ancho + separacion, separacion
+    )
     copias = [
-        solido.located(cq.Location(cq.Vector(dx, dy, 0)))
-        for dx, dy in _rejilla(
-            unidades, largo_total + separacion, ancho + separacion, separacion
-        )
+        solido_de(nombre).located(cq.Location(cq.Vector(dx, dy, 0)))
+        for nombre, (dx, dy) in zip(nombres, sitios)
     ]
     return cq.Workplane("XY").add(copias)
