@@ -51,6 +51,18 @@ VARIANTES: dict[str, list[dict]] = {
         {"largo": 45.0, "ancho": 18.0, "grosor": 7.0, "unidades": 2},
         {"largo": 90.0, "ancho": 36.0, "grosor": 16.0, "texto": "LUCIA"},
     ],
+    "portarrollos": [
+        # Cada combinación de estas cuesta segundos de reloj: el contorno
+        # estriado son cientos de aristas y las booleanas van una a una.
+        # Por eso se prueban los caminos, no todas las cotas.
+        {"pieza": "El poste"},
+        {"pieza": "El poste", "alto": 80.0},
+        {"estrias": 0},
+        {"estrias": 8},
+        {"ventana": 0.0, "estrias": 20},
+        {"alto": 80.0, "estrias": 20},
+        {"rollo": 170.0, "alto": 212.0, "estrias": 30},
+    ],
     "llavero": [
         {"forma": "Placa con nombre", "texto": "ANA"},
         {"forma": "Pastilla", "texto": "LUCIA"},
