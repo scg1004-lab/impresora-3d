@@ -31,6 +31,22 @@ PIEZAS = Path(__file__).resolve().parent.parent / "piezas"
 # dado problemas alguna vez, o los que cambian de forma por completo.
 # «_trozos» es cuántos cuerpos sueltos debe dejar ese caso (1 si no se dice).
 VARIANTES: dict[str, list[dict]] = {
+    "adorno_navidad": [
+        # Cada forma es un dibujo distinto, y el agujero del cordel cuelga
+        # de un sitio distinto en cada una: es donde se suelta en islas.
+        {"forma": "Estrella"},
+        {"forma": "Árbol"},
+        {"forma": "Copo de nieve"},
+        {"forma": "Copo de nieve", "tamano": 45.0},
+        {"forma": "Copo de nieve", "cordel": 10.0},
+        {"grabado": True},
+        {"forma": "Árbol", "grabado": True},
+        {"texto": ""},
+        {"texto": "ALEJANDRA", "forma": "Copo de nieve"},
+        {"tamano": 45.0, "grosor": 2.4},
+        {"tamano": 170.0, "grosor": 10.0, "forma": "Estrella"},
+        {"texto": "Adriana, Héctor, Carlota, Dani"},
+    ],
     "abrelatas": [
         # Lo que se rompe aquí es el reparto por la cama: con una sola copia
         # no hay rejilla, y con muchas o muy separadas se salía por el fondo.

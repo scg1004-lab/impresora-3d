@@ -20,12 +20,12 @@ Tres decisiones que vienen de cómo se imprime, no de cómo se dibuja:
 Imprime varios de una tanda: tarda prácticamente lo mismo que uno y así hay
 en cada cajón. Se colocan solos en dos columnas, que es como mejor caben.
 """
-import math
 from typing import Any
 
 import cadquery as cq
 
 from ad5x.catalog import Param
+from ad5x.tandas import nombres_por_copia, rejilla
 
 ANILLO = "Anillo de bolsillo"
 PALANCA = "Palanca de mango"
@@ -82,9 +82,6 @@ PARAMS = [
     Param("separacion", "Separación entre copias", 10.0, minimum=5, maximum=30,
           step=1.0),
 ]
-
-# La cama mide 220; se dejan 10 mm de aire por los bordes.
-MAX_CAMA = 210.0
 
 
 def _letras(texto: str, altura: float, hondura: float):
@@ -271,52 +268,6 @@ def _una(largo, ancho, grosor, texto, relieve, llavero):
     return pieza
 
 
-def _reparto(n: int, paso_x: float, paso_y: float, sep: float) -> int:
-    """En cuántas columnas se ponen n copias para que quepan en la cama.
-
-    No vale con mirar solo el ancho: con mucha separación caben dos columnas
-    a lo ancho pero las copias en fila se salen por el fondo. Se prueban
-    todos los repartos y se escoge el más cuadrado de los que caben; si no
-    cabe ninguno, el que menos se pasa —y entonces avisa el laminador.
-    """
-    def medida(columnas: int) -> tuple[float, float]:
-        filas = math.ceil(n / columnas)
-        return columnas * paso_x - sep, filas * paso_y - sep
-
-    candidatos = range(1, n + 1)
-    caben = [c for c in candidatos if max(medida(c)) <= MAX_CAMA]
-    if caben:
-        return min(caben, key=lambda c: (sum(medida(c)), max(medida(c))))
-    return min(candidatos, key=lambda c: max(medida(c)))
-
-
-def _rejilla(n: int, paso_x: float, paso_y: float, sep: float):
-    """Dónde va cada copia."""
-    columnas = _reparto(n, paso_x, paso_y, sep)
-    filas = math.ceil(n / columnas)
-    ancho = (columnas - 1) * paso_x
-    alto = (filas - 1) * paso_y
-    sitios = []
-    for i in range(n):
-        fila, columna = divmod(i, columnas)
-        sitios.append((columna * paso_x - ancho / 2.0, alto / 2.0 - fila * paso_y))
-    return sitios
-
-
-def _nombres(texto: str, unidades: int) -> list[str]:
-    """Reparte los nombres entre las copias.
-
-    Si hay más nombres que copias manda la lista de nombres, no el número:
-    escribir cuatro nombres y que salgan tres piezas es perder una sin que
-    nadie avise. Al revés sí se repiten, para hacer dos de cada.
-    """
-    lista = [t.strip().upper() for t in texto.split(",") if t.strip()]
-    if not lista:
-        return [""] * unidades
-    total = max(unidades, len(lista))
-    return [lista[i % len(lista)] for i in range(total)]
-
-
 def build(
     forma: str = ANILLO,
     unidades: int = 4,
@@ -329,7 +280,7 @@ def build(
     llavero: bool = True,
     separacion: float = 10.0,
 ):
-    nombres = _nombres(texto, max(1, int(unidades)))
+    nombres = nombres_por_copia(texto, unidades)
 
     # Dibujar es lo caro: si todas llevan lo mismo se dibuja una y se copia.
     cache: dict[str, Any] = {}
@@ -350,9 +301,7 @@ def build(
         largo_total, ancho_total = largo + PICO_FUERA, ancho
     else:
         largo_total, ancho_total = tamano * 1.21, tamano * 0.62
-    sitios = _rejilla(
-        len(nombres), largo_total + separacion, ancho_total + separacion, separacion
-    )
+    sitios = rejilla(len(nombres), largo_total, ancho_total, separacion)
     copias = [
         solido_de(nombre).located(cq.Location(cq.Vector(dx, dy, 0)))
         for nombre, (dx, dy) in zip(nombres, sitios)
