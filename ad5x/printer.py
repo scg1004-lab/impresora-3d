@@ -547,6 +547,15 @@ class Printer:
             raise PrinterError(f"Se perdió la conexión con {self._host}") from exc
         except (ValueError, requests.HTTPError) as exc:
             raise PrinterError(f"La subida falló: {exc}") from exc
+        except requests.RequestException as exc:
+            # Con un aviso en pantalla la impresora acepta la conexión y la
+            # corta a mitad del fichero. Eso llega como ChunkedEncodingError,
+            # que no es ConnectionError ni Timeout, así que se escapaba de
+            # todo lo de arriba y salía como «error interno»: el motivo real
+            # está en su pantalla y hay que decirlo.
+            raise PrinterError(
+                f"Se cortó la subida a {self._host}: {self._por_que_ocupada()}"
+            ) from exc
 
         if data.get("code") not in (0, "0", 200):
             motivo = data.get("message") or "sin detalle"
