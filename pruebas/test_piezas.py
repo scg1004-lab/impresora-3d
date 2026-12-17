@@ -31,6 +31,29 @@ PIEZAS = Path(__file__).resolve().parent.parent / "piezas"
 # dado problemas alguna vez, o los que cambian de forma por completo.
 # «_trozos» es cuántos cuerpos sueltos debe dejar ese caso (1 si no se dice).
 VARIANTES: dict[str, list[dict]] = {
+    "nombre_peana": [
+        # La tilde de la ñ y el punto de la i son islas sueltas en cualquier
+        # fuente: lo que se vigila aquí es que el cosido las deje unidas, en
+        # letras muy distintas y con nombres que traen descendentes o varios
+        # puntos a la vez.
+        {"_trozos": 2, "fuente": "Script MT Bold"},
+        {"_trozos": 2, "fuente": "Monotype Corsiva"},
+        {"_trozos": 2, "fuente": "Cooper Black"},
+        {"_trozos": 2, "fuente": "Georgia"},
+        {"_trozos": 2, "texto": "Jorge"},
+        {"_trozos": 2, "texto": "jiji"},
+        {"_trozos": 2, "texto": "José"},
+        {"_trozos": 2, "texto": "Begoña", "fuente": "Segoe Script"},
+        {"_trozos": 2, "texto": "SANTI"},
+        {"_trozos": 2, "texto": "A"},
+        {"_trozos": 2, "texto": "Adriana"},          # tan ancho que hay que encogerlo solo
+        {"_trozos": 2, "altura": 25.0, "grosor": 6.0},
+        {"_trozos": 2, "altura": 90.0, "grosor": 16.0},
+        {"_trozos": 2, "peana_alto": 25.0, "pestana": 12.0},
+        {"_trozos": 2, "peana_margen": 3.0},
+        {"_trozos": 2, "puente": 3.0, "puente_espesor": 4.0},
+        {"_trozos": 2, "negrita": True},
+    ],
     "adorno_navidad": [
         # Cada forma es un dibujo distinto, y el agujero del cordel cuelga
         # de un sitio distinto en cada una: es donde se suelta en islas.
@@ -197,8 +220,9 @@ VARIANTES: dict[str, list[dict]] = {
 
 # Lo que deja cada pieza con sus valores por defecto, cuando no es un cuerpo.
 TROZOS_POR_DEFECTO = {
-    "caja": 2,       # la caja y su tapa, separadas en la misma placa
-    "separador": 4,  # cuatro separadores de una tacada
+    "caja": 2,          # la caja y su tapa, separadas en la misma placa
+    "separador": 4,     # cuatro separadores de una tacada
+    "nombre_peana": 2,  # el nombre y su peana, los dos tumbados en el plato
 }
 
 fallos: list[str] = []
