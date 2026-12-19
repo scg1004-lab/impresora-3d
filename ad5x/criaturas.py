@@ -11,6 +11,7 @@ soportes y no se rompen en manos de un niño.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import cadquery as cq
@@ -68,6 +69,40 @@ class Receta:
     nota: str = ""
     ojos: tuple[float, float, float, float] = field(default=(0, 0, 0, 0))
     """(separación, y, z, radio); radio 0 = sin ojos."""
+    hueco: bool = False
+    """Ojos excavados en vez de pegados. En una figura de un solo color un
+    bulto no se lee como ojo —no hay nada que lo distinga de la mejilla—,
+    mientras que un hoyo hace sombra y se ve desde el otro lado de la mesa."""
+    marcas: list[Pieza] = field(default_factory=list)
+    """Lo que se resta al final: la boca, una ceja, cualquier detalle grabado."""
+
+
+def _piel(sobre: Bulto, u: float, v: float, w: float, hundir: float) -> tuple[float, float, float]:
+    """Un punto de la superficie de ese bulto, metido `hundir` mm hacia dentro.
+
+    Para excavar hay que acertar con la piel: un hoyo centrado más adentro
+    queda como una burbuja de aire cerrada, que ni se ve ni se imprime bien.
+    (u, v, w) es la dirección —derecha, atrás, arriba—, se normaliza sola.
+    """
+    n = math.sqrt(u * u + v * v + w * w) or 1.0
+    u, v, w = u / n, v / n, w / n
+    return (
+        sobre.x + (sobre.rx - hundir) * u,
+        sobre.y + (sobre.ry - hundir) * v,
+        sobre.z + (sobre.rz - hundir) * w,
+    )
+
+
+def _mirada(cabeza: Bulto, u: float, v: float, w: float, r: float,
+            hundir: float = 0.3) -> tuple[float, float, float, float]:
+    """Los dos ojos puestos sobre la piel, en el formato que espera Receta."""
+    x, y, z = _piel(cabeza, u, v, w, hundir * r)
+    return (abs(x), y, z, r)
+
+
+def _boca(cabeza: Bulto, v: float, w: float, rx: float, ry: float, rz: float) -> Bulto:
+    x, y, z = _piel(cabeza, 0, v, w, rz * 0.45)
+    return Bulto(rx, ry, rz, x, y, z)
 
 
 def _par(pieza: Bulto, separacion: float) -> list[Bulto]:
@@ -101,6 +136,14 @@ def _oso(cabeza: float, oreja: float, hocico: float, nombre: str, nota: str) -> 
             *_patas(4.3, -3.4, 3.0, 2.5, 2.7),
         ],
     )
+
+
+# Las tres criaturas de abajo son invento propio, no de ninguna serie: lo que
+# las hace reconocibles es el elemento (brote, llama, aleta) y la silueta, que
+# es justo lo que sobrevive a imprimirlas de un solo color.
+_CABEZA_BROTON = Bulto(5.2, 4.8, 4.6, 0, -1.0, 12.8)
+_CABEZA_ASCUA = Bulto(5.0, 4.6, 4.4, 0, -1.2, 12.8)
+_CABEZA_BURBUJO = Bulto(5.0, 4.6, 4.6, 0, -1.4, 13.0)
 
 
 RECETAS: dict[str, Receta] = {
@@ -247,6 +290,68 @@ RECETAS: dict[str, Receta] = {
             Bulto(1.4, 2.0, 1.0, 0, 6.8, 1.6),  # rabito
         ],
     ),
+    "Brotón": Receta(
+        nombre="Brotón",
+        nota=(
+            "Bicho de bolsillo con un brote en la cabeza. Las hojas van "
+            "tumbadas hacia atrás y apoyan en el cráneo: no piden soporte."
+        ),
+        ojos=_mirada(_CABEZA_BROTON, 0.42, -0.85, 0.22, 1.05),
+        hueco=True,
+        marcas=[_boca(_CABEZA_BROTON, -0.96, -0.28, 1.6, 0.9, 0.55)],
+        partes=[
+            Bulto(7.0, 6.4, 6.2, 0, 0, 6.4),  # cuerpo de bulbo
+            _CABEZA_BROTON,
+            Cono(1.3, 0.9, 2.3, 0, 0.6, 16.2),  # tallo
+            Bulto(2.0, 3.6, 0.9, -2.5, 2.7, 18.0),  # hojas hacia atrás
+            Bulto(2.0, 3.6, 0.9, 2.5, 2.7, 18.0),
+            Bulto(2.0, 2.0, 2.3, -6.3, -0.6, 7.4),  # bracitos
+            Bulto(2.0, 2.0, 2.3, 6.3, -0.6, 7.4),
+            *_patas(4.2, -3.2, 3.2, 2.4, 2.5),
+        ],
+    ),
+    "Ascua": Receta(
+        nombre="Ascua",
+        nota=(
+            "El de fuego. La cresta va inclinada hacia atrás unos 30°, que es "
+            "lo que aguanta la boquilla sin soporte; de pie se caería."
+        ),
+        ojos=_mirada(_CABEZA_ASCUA, 0.40, -0.87, 0.28, 1.0),
+        hueco=True,
+        marcas=[_boca(_CABEZA_ASCUA, -0.96, -0.3, 1.5, 0.9, 0.5)],
+        partes=[
+            Bulto(6.2, 5.6, 6.6, 0, 0, 5.8),  # cuerpo de gota
+            _CABEZA_ASCUA,
+            Cono(2.2, 0.25, 4.6, 0, 1.0, 14.6, -26),  # cresta
+            Cono(1.7, 0.25, 3.6, 0, 4.0, 11.2, -30),
+            Cono(1.2, 0.25, 2.6, 0, 5.8, 7.8, -34),
+            Bulto(1.9, 4.0, 3.0, 0, 6.6, 5.6),  # cola gorda
+            Bulto(1.8, 1.8, 2.0, -4.6, -2.6, 2.4),  # manos
+            Bulto(1.8, 1.8, 2.0, 4.6, -2.6, 2.4),
+            Bulto(2.7, 2.9, 2.6, -3.7, 2.2, 2.6),  # patas traseras
+            Bulto(2.7, 2.9, 2.6, 3.7, 2.2, 2.6),
+        ],
+    ),
+    "Burbujo": Receta(
+        nombre="Burbujo",
+        nota=(
+            "El de agua, con aletas y cola de pez. Es el más macizo de los "
+            "tres y el que mejor aguanta en manos de un niño."
+        ),
+        ojos=_mirada(_CABEZA_BURBUJO, 0.38, -0.88, 0.3, 1.2),
+        hueco=True,
+        marcas=[_boca(_CABEZA_BURBUJO, -0.95, -0.32, 1.7, 0.9, 0.6)],
+        partes=[
+            Bulto(7.0, 6.4, 6.0, 0, 0, 6.2),
+            _CABEZA_BURBUJO,
+            Bulto(1.1, 3.0, 2.9, -6.5, 0.4, 7.0),  # aletas
+            Bulto(1.1, 3.0, 2.9, 6.5, 0.4, 7.0),
+            Bulto(1.3, 2.4, 2.3, 0, 6.2, 6.6),  # arranque de la cola
+            Bulto(1.0, 1.7, 3.2, 0, 7.4, 9.4),  # aleta caudal
+            Bulto(2.5, 2.7, 1.7, -3.6, -2.6, 1.5),  # pies
+            Bulto(2.5, 2.7, 1.7, 3.6, -2.6, 1.5),
+        ],
+    ),
 }
 
 
@@ -272,10 +377,22 @@ def construir(
         solido = parte.solid()
         figura = solido if figura is None else figura.union(solido)
 
+    excavar = []
     if con_ojos and receta.ojos[3] > 0:
         sep, y, z, r = receta.ojos
         for lado in (-sep, sep):
-            figura = figura.union(Bulto(r, r, r, lado, y, z).solid())
+            ojo = Bulto(r, r, r, lado, y, z).solid()
+            if receta.hueco:
+                excavar.append(ojo)
+            else:
+                figura = figura.union(ojo)
+    excavar.extend(marca.solid() for marca in receta.marcas)
+
+    # De uno en uno: restar varios sólidos de una tacada deja a veces
+    # geometría inválida, y entonces el laminador dice «no layers were
+    # detected» sin decir dónde.
+    for hueco in excavar:
+        figura = figura.cut(hueco)
 
     # Cortar lo que quede bajo la cama: así apoya plano y no necesita soportes.
     suelo = (

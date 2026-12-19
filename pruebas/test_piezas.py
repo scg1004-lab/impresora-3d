@@ -31,6 +31,19 @@ PIEZAS = Path(__file__).resolve().parent.parent / "piezas"
 # dado problemas alguna vez, o los que cambian de forma por completo.
 # «_trozos» es cuántos cuerpos sueltos debe dejar ese caso (1 si no se dice).
 VARIANTES: dict[str, list[dict]] = {
+    "animal_generado": [
+        # Los tres bichos de bolsillo llevan los ojos y la boca excavados, y
+        # un corte mal puesto parte la figura o deja una burbuja cerrada
+        # dentro, que no se ve en el visor y sale mal impresa.
+        {"especie": "Brotón"},
+        {"especie": "Ascua"},
+        {"especie": "Burbujo"},
+        {"especie": "Burbujo", "ojos": False},
+        {"especie": "Ascua", "medida": 90.0, "modo": "Altura"},
+        {"especie": "Brotón", "medida": 12.0},
+        {"especie": "Tortuguita"},
+        {"especie": "Rana", "medida": 110.0},
+    ],
     "nombre_peana": [
         # La tilde de la ñ y el punto de la i son islas sueltas en cualquier
         # fuente: lo que se vigila aquí es que el cosido las deje unidas, en
